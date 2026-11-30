@@ -127,12 +127,24 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["path_entry", "start_menu", "file_assoc", "service", "driver", "env"]
+          "enum": ["cli_shim", "path_entry", "start_menu", "file_assoc", "service", "driver", "env"]
         },
         "id": { "type": "string" },
         "description": { "type": "string" }
       },
       "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "cli_shim" } } },
+          "then": {
+            "required": ["command", "target"],
+            "properties": {
+              "command": { "type": "string", "minLength": 1 },
+              "target": { "type": "string", "minLength": 1 },
+              "standard": { "type": "string", "default": "openshellorg-sh-n" },
+              "scope": { "type": "string", "enum": ["user", "machine"], "default": "user" }
+            }
+          }
+        },
         {
           "if": { "properties": { "type": { "const": "path_entry" } } },
           "then": {
