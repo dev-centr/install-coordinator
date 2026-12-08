@@ -10,6 +10,10 @@
 	"importPaths": ["source"],
 	"copyFiles": ["assets/ui/"],
 	"dependencies": {
+		"app-essentials": {
+			"repository": "git+https://github.com/dev-centr/app-essentials.git",
+			"version": "b2efb6c4157d5a69f3e7a8de5c2042338f1320aa"
+		},
 		"arsd-official": "~>11.5.3"
 	},
 	"configurations": [
@@ -17,12 +21,26 @@
 			"name": "application",
 			"targetType": "executable",
 			"mainSourceFile": "source/app.d",
-			"excludedSourceFiles": ["source/app_gui.d", "source/installcoordinator/gui/host.d"]
+			"excludedSourceFiles": ["source/app_gui.d", "source/installcoordinator/gui/*"]
+		},
+		{
+			"name": "gui",
+			"targetType": "executable",
+			"targetName": "install-coordinator-gui",
+			"mainSourceFile": "source/app_gui.d",
+			"excludedSourceFiles": ["source/app.d"],
+			"dependencies": {
+				"dlangui": "~>0.10.8"
+			},
+			"subConfigurations": {
+				"dlangui": "default"
+			},
+			"versions": ["EmbedStandardResources"]
 		},
 		{
 			"name": "library",
 			"targetType": "library",
-			"excludedSourceFiles": ["source/app.d", "source/app_gui.d", "source/installcoordinator/gui/host.d"]
+			"excludedSourceFiles": ["source/app.d", "source/app_gui.d", "source/installcoordinator/gui/*"]
 		}
 	]
 }

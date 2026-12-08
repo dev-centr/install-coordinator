@@ -1,7 +1,9 @@
 module installcoordinator.gui.host;
 
+import app_essentials;
 import dlangui;
 import installcoordinator.client;
+import installcoordinator.gui.updates_ui;
 import installcoordinator.paths;
 import installcoordinator.shortcuts;
 import installcoordinator.types;
@@ -11,79 +13,93 @@ import std.file : thisExePath;
 import std.json;
 import std.string : split;
 
-class CoordinatorFrame : Widget
+class CoordinatorFrame : VerticalLayout
 {
-    ListView queueList;
-    ListView historyList;
-    TextEdit detailEdit;
+    StringListWidget queueList;
+    StringListWidget historyList;
+    EditBox detailEdit;
     CheckBox lockElevation;
     CheckBox batchTerms;
     ComboBox scopeCombo;
+    string[] queueIds;
+    string[] historyIds;
     string selectedJobId;
+    AppEssentials essentials;
 
     this()
     {
+        super("coordinatorFrame");
+        layoutWidth(FILL_PARENT).layoutHeight(FILL_PARENT).padding(8);
         ensureDaemonStarted();
         auto topBar = new HorizontalLayout;
-        lockElevation = new CheckBox("Lock admin for session");
-        batchTerms = new CheckBox("Batch policy acceptance");
-        scopeCombo = new ComboBox;
-        scopeCombo.items.add("perUser");
-        scopeCombo.items.add("perMachine");
-        auto installAll = new Button("Install all ready");
-        auto refresh = new Button("Refresh");
+        lockElevation = new CheckBox(null, "Lock admin for session"d);
+        batchTerms = new CheckBox(null, "Batch policy acceptance"d);
+        scopeCombo = new ComboBox("scopeCombo", ["perUser"d, "perMachine"d]);
+        scopeCombo.selectedItemIndex = 0;
+        auto installAll = new Button(null, "Install all ready"d);
+        auto refresh = new Button(null, "Refresh"d);
         topBar.addChild(lockElevation);
         topBar.addChild(batchTerms);
         topBar.addChild(scopeCombo);
         topBar.addChild(installAll);
         topBar.addChild(refresh);
 
-        queueList = new ListView;
-        queueList.preferredWidth = 320;
-        historyList = new ListView;
-        historyList.preferredWidth = 320;
-        detailEdit = new TextEdit;
+        queueList = new StringListWidget("queueList");
+        queueList.minWidth(280).layoutHeight(FILL_PARENT);
+        historyList = new StringListWidget("historyList");
+        historyList.minWidth(280).layoutHeight(FILL_PARENT);
+        detailEdit = new EditBox("detailEdit");
         detailEdit.readOnly = true;
-        detailEdit.multiline = true;
+        detailEdit.layoutWidth(FILL_PARENT).layoutHeight(FILL_PARENT).layoutWeight(1);
 
         auto lists = new HorizontalLayout;
-        lists.addChild(queueList, 0);
-        lists.addChild(historyList, 0);
-        lists.addChild(detailEdit, 1);
+        lists.layoutWidth(FILL_PARENT).layoutHeight(FILL_PARENT).layoutWeight(1);
+        lists.addChild(queueList);
+        lists.addChild(historyList);
+        lists.addChild(detailEdit);
 
         auto actions = new HorizontalLayout;
-        auto pinDesktop = new Button("Pin to Desktop");
-        auto pinStart = new Button("Add to Start Menu");
+        auto pinDesktop = new Button(null, "Pin to Desktop"d);
+        auto pinStart = new Button(null, "Add to Start Menu"d);
+        auto updatesBtn = new Button(null, "Settings — Updates & Diagnostics"d);
         actions.addChild(pinDesktop);
         actions.addChild(pinStart);
+        actions.addChild(updatesBtn);
 
-        auto mainLayout = new VerticalLayout;
-        auto title = new TextWidget(aboutLine());
-        mainLayout.addChild(title);
+        updatesBtn.click = delegate(Widget) {
+            if (essentials is null)
+                essentials = createInstallCoordinatorEssentials(this.window);
+            showUpdatesDiagnosticsDialog(this.window, essentials);
+            return true;
+        };
+
+        auto title = new TextWidget(null, to!dstring(aboutLine()));
+        addChild(title);
         version (Windows)
         {
             if (!isElevated())
-                mainLayout.addChild(new TextWidget("Run elevated to lock admin for session."));
+                addChild(new TextWidget(null, "Run elevated to lock admin for session."d));
         }
-        mainLayout.addChild(topBar);
-        mainLayout.addChild(lists, 1);
-        mainLayout.addChild(actions);
-        addChild(mainLayout);
+        addChild(topBar);
+        addChild(lists);
+        addChild(actions);
 
-        installAll.onClick = delegate(Widget) { onInstallAll(); };
-        refresh.onClick = delegate(Widget) { refreshLists(); };
-        lockElevation.onClick = delegate(Widget) { pushSession(); };
-        batchTerms.onClick = delegate(Widget) { pushSession(); };
-        queueList.onItemSelected = delegate(int index) {
-            if (index >= 0 && index < cast(int) queueList.items.length)
-                selectJob(queueList.items[index].split("\t")[0]);
+        installAll.click = delegate(Widget) { onInstallAll(); return true; };
+        refresh.click = delegate(Widget) { refreshLists(); return true; };
+        lockElevation.click = delegate(Widget) { pushSession(); return true; };
+        batchTerms.click = delegate(Widget) { pushSession(); return true; };
+        queueList.itemSelected = delegate(Widget, int index) {
+            if (index >= 0 && index < cast(int) queueIds.length)
+                selectJob(queueIds[index]);
+            return true;
         };
-        historyList.onItemSelected = delegate(int index) {
-            if (index >= 0 && index < cast(int) historyList.items.length)
-                selectJob(historyList.items[index].split("\t")[0]);
+        historyList.itemSelected = delegate(Widget, int index) {
+            if (index >= 0 && index < cast(int) historyIds.length)
+                selectJob(historyIds[index]);
+            return true;
         };
-        pinDesktop.onClick = delegate(Widget) { createSelectedShortcut(ShortcutKind.desktop); };
-        pinStart.onClick = delegate(Widget) { createSelectedShortcut(ShortcutKind.startMenu); };
+        pinDesktop.click = delegate(Widget) { createSelectedShortcut(ShortcutKind.desktop); return true; };
+        pinStart.click = delegate(Widget) { createSelectedShortcut(ShortcutKind.startMenu); return true; };
 
         pushSession();
         refreshLists();
@@ -91,8 +107,10 @@ class CoordinatorFrame : Widget
 
     void refreshLists()
     {
-        queueList.items.clear;
-        historyList.items.clear;
+        dstring[] nextQueueLines;
+        string[] nextQueueIds;
+        dstring[] nextHistoryLines;
+        string[] nextHistoryIds;
         try
         {
             JSONValue pf = JSONValue.emptyObject;
@@ -100,19 +118,27 @@ class CoordinatorFrame : Widget
             auto active = callDaemon("list", pf);
             if ("jobs" in active)
                 foreach (j; active["jobs"].array)
-                    queueList.items ~= formatJobLine(j);
+                {
+                    nextQueueIds ~= j["id"].str;
+                    nextQueueLines ~= to!dstring(formatJobLine(j));
+                }
             JSONValue hf = JSONValue.emptyObject;
             hf["filter"] = JSONValue("history");
             auto hist = callDaemon("list", hf);
             if ("jobs" in hist)
                 foreach (j; hist["jobs"].array)
-                    historyList.items ~= formatJobLine(j);
-            queueList.updateItems();
-            historyList.updateItems();
+                {
+                    nextHistoryIds ~= j["id"].str;
+                    nextHistoryLines ~= to!dstring(formatJobLine(j));
+                }
+            queueIds = nextQueueIds;
+            queueList.items = nextQueueLines;
+            historyIds = nextHistoryIds;
+            historyList.items = nextHistoryLines;
         }
         catch (Exception e)
         {
-            detailEdit.text = "Daemon: " ~ e.msg;
+            detailEdit.text = to!dstring("Daemon: " ~ e.msg);
         }
     }
 
@@ -127,14 +153,14 @@ class CoordinatorFrame : Widget
         JSONValue p = JSONValue.emptyObject;
         p["id"] = JSONValue(id);
         auto r = callDaemon("get", p);
-        detailEdit.text = r.toPrettyString();
+        detailEdit.text = to!dstring(r.toPrettyString());
     }
 
     void pushSession()
     {
         JSONValue p = JSONValue.emptyObject;
         p["elevationMode"] = JSONValue(lockElevation.checked ? "lockedForSession" : "promptEach");
-        p["defaultScope"] = JSONValue(scopeCombo.selectedItem == 1 ? "perMachine" : "perUser");
+        p["defaultScope"] = JSONValue(scopeCombo.selectedItemIndex == 1 ? "perMachine" : "perUser");
         p["batchTermsReady"] = JSONValue(batchTerms.checked);
         p["grantElevation"] = JSONValue(lockElevation.checked);
         callDaemon("session", p);
@@ -155,7 +181,7 @@ class CoordinatorFrame : Widget
                 JSONValue c = JSONValue.emptyObject;
                 c["id"] = j["id"];
                 c["termsAccepted"] = JSONValue(true);
-                c["scope"] = JSONValue(scopeCombo.selectedItem == 1 ? "perMachine" : "perUser");
+                c["scope"] = JSONValue(scopeCombo.selectedItemIndex == 1 ? "perMachine" : "perUser");
                 callDaemon("commit", c);
             }
         }

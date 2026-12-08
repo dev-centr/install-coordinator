@@ -26,21 +26,26 @@ jobs:
         with:
           compiler: ldc-latest
       - run: dub build --config=application --build=release
-      - name: Package
+      - run: dub build --config=gui --build=release || true
+      - name: Package & emit update feed
         shell: bash
         run: |
-          mkdir -p dist/install-coordinator
+          mkdir -p dist/install-coordinator out
           if [ "${{ runner.os }}" = "Windows" ]; then
             cp install-coordinator.exe dist/install-coordinator/
+            [ -f install-coordinator-gui.exe ] && cp install-coordinator-gui.exe dist/install-coordinator/ || true
             cp -r assets dist/install-coordinator/ 2>/dev/null || true
-            (cd dist && zip -r ../${{ matrix.asset }}.zip install-coordinator)
+            (cd dist && zip -r ../out/${{ matrix.asset }}.zip install-coordinator)
           else
             cp install-coordinator dist/install-coordinator/
+            [ -f install-coordinator-gui ] && cp install-coordinator-gui dist/install-coordinator/ || true
             cp -r assets dist/install-coordinator/ 2>/dev/null || true
-            tar -czf ${{ matrix.asset }}.tar.gz -C dist install-coordinator
+            tar -czf out/${{ matrix.asset }}.tar.gz -C dist install-coordinator
           fi
+          git clone --depth 1 https://github.com/dev-centr/app-essentials.git app-essentials
+          ver="${GITHUB_REF_NAME#v}"
+          node app-essentials/scripts/emit-update-feed.mjs --app-id install-coordinator --version "$ver" --repo dev-centr/install-coordinator --artifacts-dir out --out-dir out || true
       - uses: softprops/action-gh-release@v3
         with:
-          files: |
-            ${{ matrix.asset }}.*
+          files: out/*
           generate_release_notes: true
