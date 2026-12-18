@@ -1,0 +1,27 @@
+= Changelog
+:changelog-scope: component
+:toclevels: 3
+
+== 2026-12-07
+
+=== Standardized Updates & Diagnostics UI
+
+* Integrate `app-essentials` into the `dlangui` GUI host (`CoordinatorFrame`) with a `Settings — Updates & Diagnostics` dialog covering `Version & Updates`, `Debug Information`, and `Application Logs`.
+
+== 2026-11-07
+
+=== Refresh documentation destinations
+
+* Update links to canonical folder URLs and the current news/blog article slugs. Replace retired references with available authoritative resources; private repositories remain explicitly access-controlled examples.
+
+== 2026-09-18
+
+=== Unity Install Layout and initial coordinator (v0.1.0 unreleased)
+
+* Unity Install Layout (UIL) v1.0: JSON schema, Antora reference, `installcoordinator.uil` library (parse, validate, classic-path plan, journal dry-run).
+* CLI: `uil validate`, `uil plan`, `uil emit-coordinator`; examples `uil-classic-demo.uil.json` and `thin-stub-msi.job.json`.
+* Linux/Posix: Unix socket client/server fixes for current Phobos (`Socket`, `getpid`).
+* Initial daemon, job state machine, MSI serialization lane, named-pipe IPC, HTTP API + web UI.
+* Two surfaces: local user app window (`/ui/user`) and admin remote control (`/ui/admin` + JSON API with Bearer auth when non-local).
+* Thin stub submit flow, session elevation lock, batch scope/terms, install history catalog.
+* Windows shortcuts for catalog relaunch (Desktop / Start Menu) via UI and CLI.

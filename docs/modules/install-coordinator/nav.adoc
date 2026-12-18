@@ -1,5 +1,6 @@
 .Install Coordinator
 * xref:index.adoc[Overview]
+* xref:changelog.adoc[Changelog]
 * xref:framework.adoc[Framework + UIL]
 * xref:uil-reference.adoc[UIL reference]
 * xref:connectome-fs.adoc[Connectome-fs mapping]
