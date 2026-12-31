@@ -10,10 +10,7 @@
 	"importPaths": ["source"],
 	"copyFiles": ["assets/ui/"],
 	"dependencies": {
-		"app-essentials": {
-			"repository": "git+https://github.com/dev-centr/app-essentials.git",
-			"version": "74c87cc6bc6b69d1dab90468a38bf70cbfab9563"
-		},
+		"app-essentials": "~>0.2.0",
 		"arsd-official": "~>11.5.3"
 	},
 	"configurations": [
