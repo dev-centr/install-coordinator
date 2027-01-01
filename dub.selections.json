@@ -8,12 +8,18 @@
 		"bindbc-loader": "1.1.5",
 		"bindbc-opengl": "1.1.2",
 		"bindbc-sdl": "1.4.8",
+		"bindbc-wgpu": "0.27.0",
+		"dew": "0.1.31",
 		"dlangui": {"version":"457ffb3c856bedba5fdcf481fc0d787e4c9c1da3","repository":"git+https://github.com/dlang-supplemental/dlangui.git"},
 		"dsfml": "2.1.1",
+		"dui": {"version":"f27861ceea44836e4c2754a7b7c6c1a09f53482c","repository":"git+https://github.com/dlang-supplemental/dui.git"},
 		"glx-d": "1.1.0",
 		"icontheme": "1.2.3",
 		"inilike": "1.2.3",
 		"isfreedesktop": "0.1.1",
+		"protorpc": "0.1.1",
+		"tgc": "0.2.1",
+		"vello-d": "0.1.8",
 		"x11": "1.0.21",
 		"xdgpaths": "0.2.5"
 	}

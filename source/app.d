@@ -14,8 +14,24 @@ import std.file : exists, readText, write;
 import std.json;
 import std.stdio : writeln, stderr;
 import std.string : toLower, strip;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : runCliWithLaunchWindow, runServiceWithLaunchWindow;
+import tgc.gcobj;
 
 int main(string[] args)
+{
+    CliLaunchSpec spec;
+    spec.toolName = "Install Coordinator";
+    spec.designatedGuiTitle = "Install Coordinator";
+    if (args.length >= 2 && args[1].toLower == "daemon")
+        return runServiceWithLaunchWindow(spec, () => runInstallCoordinatorCli(args));
+    // `gui` opens the coordinator window. Leave that launch alone.
+    if (args.length >= 2 && args[1].toLower == "gui")
+        return runInstallCoordinatorCli(args);
+    return runCliWithLaunchWindow(spec, () => runInstallCoordinatorCli(args));
+}
+
+int runInstallCoordinatorCli(string[] args)
 {
     if (args.length < 2)
         return usage();

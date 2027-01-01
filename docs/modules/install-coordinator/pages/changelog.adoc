@@ -2,6 +2,14 @@
 :changelog-scope: component
 :toclevels: 3
 
+== 2027-01-01
+
+=== File-manager launch notice
+
+* Starting the Install Coordinator CLI from a file manager shows a notice window with the command output.
+* The notice names the window `Install Coordinator` and does not open it.
+* Closing that notice leaves the daemon running.
+
 == 2026-12-07
 
 === Standardized Updates & Diagnostics UI
