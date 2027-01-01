@@ -1,3 +1,10 @@
 = Changelog
 
+== 2027-01-01
+
+=== Depend on DUI 0.8.20
+
+* Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
+
+
 The canonical changelog is published on the Dev-Centr docs hub at https://docs.devcentr.org/tools/install-coordinator/changelog/ (source: `docs/modules/install-coordinator/pages/changelog.adoc`).
