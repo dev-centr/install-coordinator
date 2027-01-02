@@ -10,7 +10,7 @@
 	"importPaths": ["source"],
 	"copyFiles": ["assets/ui/"],
 	"dependencies": {
-		"app-essentials": "~>0.2.0",
+		"app-essentials": "~>0.3.2",
 		"arsd-official": "~>11.5.3"
 	},
 	"configurations": [
